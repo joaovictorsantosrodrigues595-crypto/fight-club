@@ -21,6 +21,19 @@ jobs:
         run: |
           mkdir -p android/app/src/main/assets
           curl -fL --retry 3 "https://fight-club-online-fqgw.onrender.com/" -o android/app/src/main/assets/index.html
+      - name: Fix WebSocket address for the APK
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/assets/index.html")
+          s = p.read_text(encoding="utf-8")
+          old = 'const ws=new WebSocket(proto+"//"+location.host);'
+          new = 'const ws=new WebSocket("wss://fight-club-online-fqgw.onrender.com");'
+          if old not in s:
+              raise SystemExit("Não encontrei a linha de conexão WebSocket esperada; APK não será compilado com conexão incorreta.")
+          p.write_text(s.replace(old, new), encoding="utf-8")
+          print("Endereço WebSocket do Render configurado para o APK.")
+          PY
       - name: Build debug APK
         working-directory: android
         run: gradle --no-daemon assembleDebug
